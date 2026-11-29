@@ -15,16 +15,16 @@ import com.example.ui.theme.PhiTokens
  * > 317dp**; when the remainder is smaller than 317dp the stage shrinks below
  * > 61.8% (**never the controls**)
  *
- * A compact viewport mitigation now reduces artwork, spectrum height and card
- * padding below 600dp, with a display-level test for a 320x470dp window. This
- * still does not reserve the full 317dp controls + queue floor or guarantee a
- * queue row is visible; the floor remains a specification/helper, not a fully
- * wired production constraint. The original short-window CI failure was run #77
- * of PR #4, where transport tags were outside the measured viewport.
+ * Production integration lives in `PlayerAndEqScreen`: the finite viewport is
+ * measured outside its `LazyColumn`, then this cap is passed into
+ * `NowPlayingStageCard` so the stage yields height before the controls.
+ * Compact mode removes nonessential card chrome, places the queue immediately
+ * after transport controls, and gives its nested list a one-row viewport.
  *
- * This object holds the number and arithmetic in one place. It is not wired
- * into production layout yet; issue #5 remains open for the complete measured
- * controls/queue reservation and one-row queue viewport.
+ * The arithmetic deliberately reports the real available height when the
+ * viewport itself is shorter than 317dp; no layout can guarantee a 317dp floor
+ * inside a smaller physical window. The screen-level 320x470dp test is the
+ * display proof; these pure tests pin the arithmetic independently.
  */
 internal object VeloraStageLayout {
 
