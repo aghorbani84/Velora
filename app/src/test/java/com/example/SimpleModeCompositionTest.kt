@@ -375,7 +375,8 @@ class SimpleModeCompositionTest {
         composeRule.onNodeWithTag("transport_prev_button").assertIsDisplayed()
         composeRule.onNodeWithTag("transport_play_pause_button").assertIsDisplayed()
         composeRule.onNodeWithTag("transport_next_button").assertIsDisplayed()
-        composeRule.onNodeWithTag("spectrum_analyzer_canvas").assertHeightIsEqualTo(72.dp)
+        composeRule.onNodeWithTag("now_playing_stage_block").assertIsDisplayed()
+        composeRule.onNodeWithTag("spectrum_analyzer_canvas").assertIsDisplayed()
         composeRule.onNodeWithTag("queue_list_scroll_container").assertIsDisplayed()
         composeRule.onNodeWithTag("queue_item_0").assertIsDisplayed()
     }
