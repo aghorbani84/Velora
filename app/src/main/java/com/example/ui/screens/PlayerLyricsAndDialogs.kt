@@ -192,7 +192,7 @@ internal fun QueueSectionCard(
                 .testTag("queue_list_section")
         ) {
             Text(
-                text = if (isPersian) "صف پخش (\${queueItems.size})" else "Playback Queue (\${queueItems.size})",
+                text = if (isPersian) "صف پخش (${queueItems.size})" else "Playback Queue (${queueItems.size})",
                 style = MaterialTheme.typography.labelLarge,
                 maxLines = 1,
                 modifier = Modifier.heightIn(min = 24.dp)
@@ -208,7 +208,7 @@ internal fun QueueSectionCard(
     } else {
         VeloraSectionCard(
             eyebrow = if (isPersian) "صف پخش" else "UP NEXT QUEUE",
-            title = if (isPersian) "صف پخش (\${queueItems.size})" else "Playback Queue (\${queueItems.size})",
+            title = if (isPersian) "صف پخش (${queueItems.size})" else "Playback Queue (${queueItems.size})",
             modifier = Modifier.testTag("queue_list_section")
         ) {
             QueueRows(
@@ -275,7 +275,7 @@ private fun QueueRows(
                                 maxLines = 1
                             )
                             Text(
-                                text = mixedScriptText("\${item.artist} • \${item.formattedDuration}"),
+                                text = mixedScriptText("${item.artist} • ${item.formattedDuration}"),
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 maxLines = 1
