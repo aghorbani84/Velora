@@ -57,6 +57,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.example.domain.model.EqPreset
 import com.example.domain.model.ExperienceTier
@@ -72,6 +73,7 @@ import com.example.ui.components.VeloraSecondaryButton
 import com.example.ui.components.VeloraSectionCard
 import com.example.ui.components.VeloraSeekBar
 import com.example.ui.components.VeloraTransportControls
+import com.example.ui.layout.VeloraStageLayout
 import com.example.ui.components.formatBadge
 import com.example.ui.components.veloraCinemaGestures
 import com.example.ui.theme.PhiTokens
@@ -225,12 +227,25 @@ fun PlayerAndEqScreen(
             .fillMaxSize()
             .background(MaterialTheme.colorScheme.background)
     ) {
-        // A LazyColumn item has unbounded vertical constraints; use the screen
-        // viewport to select a compact stage before the item is measured.
+        // Measure the finite screen viewport outside the LazyColumn. Its items
+        // are vertically unbounded, so the stage cap must be derived here.
         val compactViewport = maxHeight < PhiTokens.WideScreenBreakpoint
+        val stageBlockHeightCap = if (compactViewport) {
+            VeloraStageLayout.stageBlockHeightCap(
+                maxWidth = maxWidth,
+                availableHeight = maxHeight,
+                preferredSpectrumHeight = PhiTokens.CompactSpectrumHeight
+            )
+        } else {
+            null
+        }
         LazyColumn(
-            contentPadding = PaddingValues(PhiTokens.Space21),
-            verticalArrangement = Arrangement.spacedBy(PhiTokens.Space21),
+            contentPadding = if (compactViewport) PaddingValues(0.dp) else PaddingValues(PhiTokens.Space21),
+            verticalArrangement = if (compactViewport) {
+                Arrangement.spacedBy(0.dp)
+            } else {
+                Arrangement.spacedBy(PhiTokens.Space21)
+            },
             modifier = Modifier
                 .fillMaxSize()
                 .testTag("player_and_eq_screen")
@@ -252,6 +267,7 @@ fun PlayerAndEqScreen(
                     tier = tier,
                     isPersian = isPersian,
                     compactViewport = compactViewport,
+                    stageBlockHeightCap = stageBlockHeightCap,
                     gestureHudNotice = gestureHudNotice,
                     onHudNotice = { gestureHudNotice = it },
                     onTogglePlayPause = onTogglePlayPause,
@@ -270,6 +286,20 @@ fun PlayerAndEqScreen(
                     onOpenQueueSheet = { showQueueSheet = true },
                     onOpenLyricsSheet = { showLyricsSheet = true }
                 )
+            }
+
+            // In compact viewports, keep the queue immediately after the
+            // transport controls so the first row participates in R-S3's floor.
+            if (compactViewport && FullscreenPolicy.isMusicControlVisible(tier, MusicControlGroup.QUEUE_AND_MODES)) {
+                item {
+                    QueueSectionCard(
+                        uiState = uiState,
+                        isPersian = isPersian,
+                        onSelectQueueTrack = onSelectQueueTrack,
+                        onRemoveFromQueue = onRemoveFromQueue,
+                        compactViewport = true
+                    )
+                }
             }
 
             if (FullscreenPolicy.isMusicControlVisible(tier, MusicControlGroup.TEN_BAND_EQ)) {
@@ -332,7 +362,7 @@ fun PlayerAndEqScreen(
                 }
             }
 
-            if (FullscreenPolicy.isMusicControlVisible(tier, MusicControlGroup.QUEUE_AND_MODES)) {
+            if (!compactViewport && FullscreenPolicy.isMusicControlVisible(tier, MusicControlGroup.QUEUE_AND_MODES)) {
                 item {
                     QueueSectionCard(
                         uiState = uiState,
@@ -353,6 +383,7 @@ private fun NowPlayingStageCard(
     tier: ExperienceTier,
     isPersian: Boolean,
     compactViewport: Boolean,
+    stageBlockHeightCap: Dp?,
     gestureHudNotice: String?,
     onHudNotice: (String) -> Unit,
     onTogglePlayPause: () -> Unit,
@@ -376,13 +407,19 @@ private fun NowPlayingStageCard(
     val semantic = MaterialTheme.veloraColors
 
     VeloraSectionCard(
-        eyebrow = if (isPersian) "پخش‌کننده استودیویی ولورا" else "VELORA NOW PLAYING",
-        title = track?.title ?: if (isPersian) "هیچ رسانه‌ای انتخاب نشده" else "No Active Track",
-        subtitle = track?.let {
-            mixedScriptText("${it.artist} • ${it.album} • ${it.formatBadge} ${it.sampleRateHz / 1000.0}kHz")
-        } ?: if (isPersian) "یک آهنگ از کتابخانه انتخاب کنید" else "Select a track from your library",
-        contentPadding = if (compactViewport) PaddingValues(PhiTokens.Space13) else PaddingValues(PhiTokens.Space21),
-        headerAction = if (track != null && tier != ExperienceTier.SIMPLE) {
+        eyebrow = if (compactViewport) null else {
+            if (isPersian) "پخش‌کننده استودیویی ولورا" else "VELORA NOW PLAYING"
+        },
+        title = if (compactViewport) null else {
+            track?.title ?: if (isPersian) "هیچ رسانه‌ای انتخاب نشده" else "No Active Track"
+        },
+        subtitle = if (compactViewport) null else {
+            track?.let {
+                mixedScriptText("${it.artist} • ${it.album} • ${it.formatBadge} ${it.sampleRateHz / 1000.0}kHz")
+            } ?: if (isPersian) "یک آهنگ از کتابخانه انتخاب کنید" else "Select a track from your library"
+        },
+        contentPadding = if (compactViewport) PaddingValues(0.dp) else PaddingValues(PhiTokens.Space21),
+        headerAction = if (!compactViewport && track != null && tier != ExperienceTier.SIMPLE) {
             {
                 Row {
                     IconButton(
@@ -420,15 +457,42 @@ private fun NowPlayingStageCard(
         }
         // Apple Music cover stage capped strictly <= PhiTokens.ARTWORK_STAGE_MAX_FRACTION (0.618f) of width
         BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
-            val spectrumHeight = if (compactViewport) PhiTokens.CompactSpectrumHeight else PhiTokens.SpectrumHeight
-            val artworkSize = if (compactViewport) PhiTokens.Space55 else PhiTokens.Space55 + PhiTokens.Space21
-            val stageGap = if (compactViewport) PhiTokens.Space8 else PhiTokens.Space13
-            val stageHeightCap = (maxWidth * PhiTokens.ARTWORK_STAGE_MAX_FRACTION).coerceAtLeast(spectrumHeight)
+            val compactStageCap = stageBlockHeightCap ?: 0.dp
+            val stageGap = if (compactViewport) minOf(PhiTokens.Space8, compactStageCap / 4f) else PhiTokens.Space13
+            val rowPadding = if (compactViewport) minOf(PhiTokens.Space8, compactStageCap / 4f) else PhiTokens.Space13
+            val compactContentBudget = if (compactViewport) {
+                (compactStageCap - rowPadding - rowPadding - stageGap).coerceAtLeast(0.dp)
+            } else {
+                0.dp
+            }
+            val compactArtworkSize = if (compactViewport) {
+                minOf(
+                    PhiTokens.Space55,
+                    (compactContentBudget - PhiTokens.CompactSpectrumHeight).coerceAtLeast(0.dp)
+                )
+            } else {
+                PhiTokens.Space55 + PhiTokens.Space21
+            }
+            val compactTextHeight = if (compactStageCap >= 120.dp) 40.dp else if (compactStageCap >= 48.dp) 24.dp else 0.dp
+            val spectrumHeight = if (compactViewport) {
+                minOf(
+                    PhiTokens.CompactSpectrumHeight,
+                    (compactContentBudget - maxOf(compactArtworkSize, compactTextHeight)).coerceAtLeast(0.dp)
+                )
+            } else {
+                PhiTokens.SpectrumHeight
+            }
+            val artworkSize = compactArtworkSize
+            val stageHeightLimit = if (compactViewport) {
+                compactStageCap
+            } else {
+                (maxWidth * PhiTokens.ARTWORK_STAGE_MAX_FRACTION).coerceAtLeast(spectrumHeight) + spectrumHeight
+            }
             Column(
                 verticalArrangement = Arrangement.spacedBy(stageGap),
                 modifier = Modifier
                     .fillMaxWidth()
-                    .heightIn(max = stageHeightCap + spectrumHeight)
+                    .heightIn(max = stageHeightLimit)
             ) {
                 Surface(
                     color = semantic.surfaceElevated,
@@ -445,7 +509,7 @@ private fun NowPlayingStageCard(
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(stageGap),
-                        modifier = Modifier.padding(if (compactViewport) PhiTokens.Space8 else PhiTokens.Space13)
+                        modifier = Modifier.padding(rowPadding)
                     ) {
                         Box(
                             contentAlignment = Alignment.Center,
@@ -462,27 +526,51 @@ private fun NowPlayingStageCard(
                                 imageVector = Icons.Default.MusicNote,
                                 contentDescription = track?.album ?: "Album Artwork",
                                 tint = semantic.accent,
-                                modifier = Modifier.size(PhiTokens.IconSize34)
+                                modifier = Modifier.size(minOf(PhiTokens.IconSize34, artworkSize))
                             )
                         }
                         Column(modifier = Modifier.weight(1f)) {
-                            Text(
-                                text = mixedScriptText(track?.album ?: "VELORA Hi-Res Studio"),
-                                style = MaterialTheme.typography.titleMedium,
-                                color = semantic.textPrimary,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
-                            )
-                            Text(
-                                text = track?.let {
-                                    mixedScriptText(engine.audioSpecSummary(it, it.formatBadge))
-                                } ?: "Ready for studio playback",
-                                style = MaterialTheme.typography.labelMedium,
-                                color = semantic.accentGold,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
-                                modifier = Modifier.testTag("now_playing_audio_spec_badge")
-                            )
+                            if (compactViewport) {
+                                if (compactStageCap >= 48.dp) {
+                                    Text(
+                                        text = track?.title ?: if (isPersian) "رسانه‌ای انتخاب نشده" else "No Active Track",
+                                        style = MaterialTheme.typography.titleMedium,
+                                        color = semantic.textPrimary,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
+                                }
+                                if (compactStageCap >= 120.dp) {
+                                    Text(
+                                        text = track?.let {
+                                            mixedScriptText("${it.artist} • ${engine.audioSpecSummary(it, it.formatBadge)}")
+                                        } ?: if (isPersian) "آهنگی انتخاب کنید" else "Select a track",
+                                        style = MaterialTheme.typography.labelMedium,
+                                        color = semantic.accentGold,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis,
+                                        modifier = Modifier.testTag("now_playing_audio_spec_badge")
+                                    )
+                                }
+                            } else {
+                                Text(
+                                    text = mixedScriptText(track?.album ?: "VELORA Hi-Res Studio"),
+                                    style = MaterialTheme.typography.titleMedium,
+                                    color = semantic.textPrimary,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                                Text(
+                                    text = track?.let {
+                                        mixedScriptText(engine.audioSpecSummary(it, it.formatBadge))
+                                    } ?: "Ready for studio playback",
+                                    style = MaterialTheme.typography.labelMedium,
+                                    color = semantic.accentGold,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                    modifier = Modifier.testTag("now_playing_audio_spec_badge")
+                                )
+                            }
                         }
                     }
                 }
@@ -512,7 +600,7 @@ private fun NowPlayingStageCard(
         }
 
         VeloraAnimatedReveal(
-            visible = gestureHudNotice != null,
+            visible = gestureHudNotice != null && !compactViewport,
             label = "now_playing_hud_reveal"
         ) {
             Column {
@@ -526,7 +614,7 @@ private fun NowPlayingStageCard(
             }
         }
 
-        if (tier == ExperienceTier.PRO) {
+        if (tier == ExperienceTier.PRO && !compactViewport) {
             Spacer(modifier = Modifier.height(PhiTokens.Space8))
             LazyRow(horizontalArrangement = Arrangement.spacedBy(PhiTokens.Space8)) {
                 items(VisualizerMode.entries) { mode ->
@@ -565,7 +653,7 @@ private fun NowPlayingStageCard(
             onCycleRepeat = onCycleRepeat
         )
 
-        if (tier != ExperienceTier.SIMPLE) {
+        if (tier != ExperienceTier.SIMPLE && !compactViewport) {
             Spacer(modifier = Modifier.height(PhiTokens.Space13))
             Row(
                 horizontalArrangement = Arrangement.spacedBy(PhiTokens.Space8),
@@ -588,7 +676,7 @@ private fun NowPlayingStageCard(
             }
         }
 
-        Spacer(modifier = Modifier.height(PhiTokens.Space13))
+        Spacer(modifier = Modifier.height(if (compactViewport) PhiTokens.Space4 else PhiTokens.Space13))
 
         Row(
             verticalAlignment = Alignment.CenterVertically,
@@ -624,7 +712,7 @@ private fun NowPlayingStageCard(
                     .weight(1f)
                     .testTag("player_volume_slider")
             )
-            if (tier != ExperienceTier.SIMPLE) {
+            if (tier != ExperienceTier.SIMPLE && !compactViewport) {
                 IconButton(
                     onClick = onStop,
                     modifier = Modifier
