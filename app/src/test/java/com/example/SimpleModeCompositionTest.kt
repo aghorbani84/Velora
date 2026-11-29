@@ -1,7 +1,11 @@
 package com.example
 
 import android.app.Application
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.size
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
@@ -9,9 +13,13 @@ import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.unit.dp
+import com.example.domain.engine.EnginePlaybackState
+import com.example.domain.engine.PlaybackStatus
 import com.example.domain.model.AppSettings
 import com.example.domain.model.ExperienceTier
 import com.example.domain.model.MediaType
+import com.example.domain.model.PlaybackQueue
 import com.example.domain.model.Track
 import com.example.ui.screens.ArtistScreen
 import com.example.ui.screens.LibraryScreen
@@ -330,6 +338,46 @@ class SimpleModeCompositionTest {
         composeRule.onNodeWithTag("player_seek_slider").assertIsDisplayed()
         assertNoProNodes()
         assertNoNodesWithTags(playerProTags, playerProPrefixes)
+    }
+
+    @Test
+    @Config(sdk = [35], application = Application::class, qualifiers = "w320dp-h470dp")
+    fun `STANDARD player keeps controls and first queue row visible in compact viewport`() {
+        val currentTrack = demoTracks.first()
+        val state = standardState().copy(
+            engineState = EnginePlaybackState(
+                status = PlaybackStatus.PLAYING,
+                currentTrack = currentTrack,
+                durationMs = currentTrack.durationMs
+            ),
+            queue = PlaybackQueue(tracks = listOf(currentTrack), currentIndex = 0)
+        )
+        composeRule.setContent {
+            MaterialTheme {
+                Box(modifier = Modifier.size(320.dp, 470.dp)) {
+                    PlayerAndEqScreen(
+                        uiState = state,
+                        onTogglePlayPause = {}, onStop = {}, onPrevious = {},
+                        onNext = {}, onSeekTo = {}, onToggleShuffle = {},
+                        onCycleRepeat = {}, onVolumeChange = {}, onToggleMute = {},
+                        onSetEqEnabled = {}, onSetEqBandGain = { _, _ -> },
+                        onApplyPreset = {}, onSaveCustomPreset = {},
+                        onDeleteCustomPreset = {}, onSelectQueueTrack = {},
+                        onRemoveFromQueue = {}, onClearError = {},
+                        modifier = Modifier.fillMaxSize()
+                    )
+                }
+            }
+        }
+        composeRule.onNodeWithTag("player_and_eq_screen").assertIsDisplayed()
+        composeRule.onNodeWithTag("player_seek_slider").assertIsDisplayed()
+        composeRule.onNodeWithTag("transport_prev_button").assertIsDisplayed()
+        composeRule.onNodeWithTag("transport_play_pause_button").assertIsDisplayed()
+        composeRule.onNodeWithTag("transport_next_button").assertIsDisplayed()
+        composeRule.onNodeWithTag("now_playing_stage_block").assertIsDisplayed()
+        composeRule.onNodeWithTag("spectrum_analyzer_canvas").assertIsDisplayed()
+        composeRule.onNodeWithTag("queue_list_scroll_container").assertIsDisplayed()
+        composeRule.onNodeWithTag("queue_item_0").assertIsDisplayed()
     }
 
     @Test
