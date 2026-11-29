@@ -250,13 +250,15 @@ fun PlayerAndEqScreen(
                 .fillMaxSize()
                 .testTag("player_and_eq_screen")
         ) {
-            engine.errorMessage?.let { msg ->
-                item {
-                    VeloraErrorBanner(
-                        message = msg,
-                        actionLabel = if (isPersian) "بستن" else "Dismiss",
-                        onAction = onClearError
-                    )
+            if (!compactViewport) {
+                engine.errorMessage?.let { msg ->
+                    item {
+                        VeloraErrorBanner(
+                            message = msg,
+                            actionLabel = if (isPersian) "بستن" else "Dismiss",
+                            onAction = onClearError
+                        )
+                    }
                 }
             }
 
@@ -299,6 +301,17 @@ fun PlayerAndEqScreen(
                         onRemoveFromQueue = onRemoveFromQueue,
                         compactViewport = true
                     )
+                }
+            }
+            if (compactViewport) {
+                engine.errorMessage?.let { msg ->
+                    item {
+                        VeloraErrorBanner(
+                            message = msg,
+                            actionLabel = if (isPersian) "بستن" else "Dismiss",
+                            onAction = onClearError
+                        )
+                    }
                 }
             }
 
@@ -455,7 +468,7 @@ private fun NowPlayingStageCard(
         val normalizedSpectrum = remember(engine.spectrumBandsDb) {
             engine.spectrumBandsDb.map { ((it + 60f) / 60f).coerceIn(0.05f, 1f) }
         }
-        // Apple Music cover stage capped strictly <= PhiTokens.ARTWORK_STAGE_MAX_FRACTION (0.618f) of width
+        // Compact stages use the measured R-S3 height budget; larger stages retain the width cap.
         BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
             val compactStageCap = stageBlockHeightCap ?: 0.dp
             val stageGap = if (compactViewport) minOf(PhiTokens.Space8, compactStageCap / 4f) else PhiTokens.Space13
@@ -493,6 +506,7 @@ private fun NowPlayingStageCard(
                 modifier = Modifier
                     .fillMaxWidth()
                     .heightIn(max = stageHeightLimit)
+                    .testTag("now_playing_stage_block")
             ) {
                 Surface(
                     color = semantic.surfaceElevated,
