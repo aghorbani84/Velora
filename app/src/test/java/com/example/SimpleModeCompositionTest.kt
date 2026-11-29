@@ -343,7 +343,7 @@ class SimpleModeCompositionTest {
 
     @Test
     @Config(sdk = [35], application = Application::class, qualifiers = "w320dp-h470dp")
-    fun \`STANDARD player keeps controls and first queue row visible in compact viewport\`() {
+    fun `STANDARD player keeps controls and first queue row visible in compact viewport`() {
         val currentTrack = demoTracks.first()
         val state = standardState().copy(
             engineState = EnginePlaybackState(
