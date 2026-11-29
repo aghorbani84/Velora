@@ -201,6 +201,7 @@ internal fun QueueSectionCard(
                 queueItems = queueItems,
                 currentIndex = uiState.queue.currentIndex,
                 isPersian = isPersian,
+                compactViewport = compactViewport,
                 onSelectQueueTrack = onSelectQueueTrack,
                 onRemoveFromQueue = onRemoveFromQueue
             )
@@ -215,6 +216,7 @@ internal fun QueueSectionCard(
                 queueItems = queueItems,
                 currentIndex = uiState.queue.currentIndex,
                 isPersian = isPersian,
+                compactViewport = compactViewport,
                 onSelectQueueTrack = onSelectQueueTrack,
                 onRemoveFromQueue = onRemoveFromQueue
             )
@@ -227,13 +229,14 @@ private fun QueueRows(
     queueItems: List<Track>,
     currentIndex: Int,
     isPersian: Boolean,
+    compactViewport: Boolean,
     onSelectQueueTrack: (Track) -> Unit,
     onRemoveFromQueue: (String) -> Unit
 ) {
     LazyColumn(
         modifier = Modifier
             .fillMaxWidth()
-            .heightIn(min = 56.dp, max = 224.dp)
+            .heightIn(min = 56.dp, max = if (compactViewport) 56.dp else 224.dp)
             .testTag("queue_list_scroll_container"),
         verticalArrangement = Arrangement.spacedBy(PhiTokens.Space4)
     ) {
