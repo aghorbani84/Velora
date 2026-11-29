@@ -15,9 +15,12 @@ import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.unit.dp
+import com.example.domain.engine.EnginePlaybackState
+import com.example.domain.engine.PlaybackStatus
 import com.example.domain.model.AppSettings
 import com.example.domain.model.ExperienceTier
 import com.example.domain.model.MediaType
+import com.example.domain.model.PlaybackQueue
 import com.example.domain.model.Track
 import com.example.ui.screens.ArtistScreen
 import com.example.ui.screens.LibraryScreen
@@ -339,8 +342,17 @@ class SimpleModeCompositionTest {
     }
 
     @Test
-    fun `SIMPLE player keeps core controls visible in compact viewport`() {
-        val state = simpleState()
+    @Config(sdk = [35], application = Application::class, qualifiers = "w320dp-h470dp")
+    fun \`STANDARD player keeps controls and first queue row visible in compact viewport\`() {
+        val currentTrack = demoTracks.first()
+        val state = standardState().copy(
+            engineState = EnginePlaybackState(
+                status = PlaybackStatus.PLAYING,
+                currentTrack = currentTrack,
+                durationMs = currentTrack.durationMs
+            ),
+            queue = PlaybackQueue(tracks = listOf(currentTrack), currentIndex = 0)
+        )
         composeRule.setContent {
             MaterialTheme {
                 Box(modifier = Modifier.size(320.dp, 470.dp)) {
@@ -364,6 +376,8 @@ class SimpleModeCompositionTest {
         composeRule.onNodeWithTag("transport_play_pause_button").assertIsDisplayed()
         composeRule.onNodeWithTag("transport_next_button").assertIsDisplayed()
         composeRule.onNodeWithTag("spectrum_analyzer_canvas").assertHeightIsEqualTo(72.dp)
+        composeRule.onNodeWithTag("queue_list_scroll_container").assertIsDisplayed()
+        composeRule.onNodeWithTag("queue_item_0").assertIsDisplayed()
     }
 
     @Test
