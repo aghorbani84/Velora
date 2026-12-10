@@ -378,6 +378,28 @@ class SimpleModeCompositionTest {
         composeRule.onNodeWithTag("spectrum_analyzer_canvas").assertIsDisplayed()
         composeRule.onNodeWithTag("queue_list_scroll_container").assertIsDisplayed()
         composeRule.onNodeWithTag("queue_item_0").assertIsDisplayed()
+
+        // Verify the rendered semantics bounds, not only node existence.
+        val screenBounds = composeRule.onNodeWithTag("player_and_eq_screen")
+            .fetchSemanticsNode().boundsInRoot
+        val minTouchTargetPx = with(composeRule.density) { 48.dp.toPx() }
+        val minQueueRowPx = with(composeRule.density) { 56.dp.toPx() }
+        val requiredVisibleNodes = listOf(
+            "player_seek_slider",
+            "transport_prev_button",
+            "transport_play_pause_button",
+            "transport_next_button"
+        )
+        requiredVisibleNodes.forEach { tag ->
+            val bounds = composeRule.onNodeWithTag(tag).fetchSemanticsNode().boundsInRoot
+            assertTrue("$tag must retain a 48dp visible touch height", bounds.height >= minTouchTargetPx)
+            assertTrue("$tag must start inside the player viewport", bounds.top >= screenBounds.top)
+            assertTrue("$tag must end inside the player viewport", bounds.bottom <= screenBounds.bottom)
+        }
+        val firstQueueRow = composeRule.onNodeWithTag("queue_item_0")
+            .fetchSemanticsNode().boundsInRoot
+        assertTrue("First queue row must retain its 56dp height", firstQueueRow.height >= minQueueRowPx)
+        assertTrue("First queue row must remain inside the player viewport", firstQueueRow.bottom <= screenBounds.bottom)
     }
 
     @Test
