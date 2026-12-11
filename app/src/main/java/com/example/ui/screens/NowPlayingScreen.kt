@@ -57,6 +57,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.example.domain.model.EqPreset
 import com.example.domain.model.ExperienceTier
@@ -72,6 +73,7 @@ import com.example.ui.components.VeloraSecondaryButton
 import com.example.ui.components.VeloraSectionCard
 import com.example.ui.components.VeloraSeekBar
 import com.example.ui.components.VeloraTransportControls
+import com.example.ui.layout.VeloraStageLayout
 import com.example.ui.components.formatBadge
 import com.example.ui.components.veloraCinemaGestures
 import com.example.ui.theme.PhiTokens
@@ -220,118 +222,168 @@ fun PlayerAndEqScreen(
         }
     }
 
-    LazyColumn(
-        contentPadding = PaddingValues(PhiTokens.Space21),
-        verticalArrangement = Arrangement.spacedBy(PhiTokens.Space21),
+    BoxWithConstraints(
         modifier = modifier
             .fillMaxSize()
             .background(MaterialTheme.colorScheme.background)
-            .testTag("player_and_eq_screen")
     ) {
-        engine.errorMessage?.let { msg ->
-            item {
-                VeloraErrorBanner(
-                    message = msg,
-                    actionLabel = if (isPersian) "بستن" else "Dismiss",
-                    onAction = onClearError
-                )
-            }
-        }
-
-        item {
-            NowPlayingStageCard(
-                uiState = uiState,
-                positionState = positionState,
-                tier = tier,
-                isPersian = isPersian,
-                gestureHudNotice = gestureHudNotice,
-                onHudNotice = { gestureHudNotice = it },
-                onTogglePlayPause = onTogglePlayPause,
-                onStop = onStop,
-                onPrevious = onPrevious,
-                onNext = onNext,
-                onSeekTo = onSeekTo,
-                onToggleShuffle = onToggleShuffle,
-                onCycleRepeat = onCycleRepeat,
-                onVolumeChange = onVolumeChange,
-                onToggleMute = onToggleMute,
-                onSetVisualizerMode = onSetVisualizerMode,
-                onToggleFavorite = onToggleFavorite,
-                onOpenExactSeek = { showExactSeekDialog = true },
-                onOpenTagEditor = { showTagEditorDialog = true },
-                onOpenQueueSheet = { showQueueSheet = true },
-                onOpenLyricsSheet = { showLyricsSheet = true }
+        // Measure the finite screen viewport outside the LazyColumn. Its items
+        // are vertically unbounded, so the stage cap must be derived here.
+        val compactViewport = maxHeight < PhiTokens.WideScreenBreakpoint
+        val stageBlockHeightCap = if (compactViewport) {
+            VeloraStageLayout.stageBlockHeightCap(
+                maxWidth = maxWidth,
+                availableHeight = maxHeight,
+                preferredSpectrumHeight = PhiTokens.CompactSpectrumHeight
             )
+        } else {
+            null
         }
+        LazyColumn(
+            contentPadding = if (compactViewport) PaddingValues(0.dp) else PaddingValues(PhiTokens.Space21),
+            verticalArrangement = if (compactViewport) {
+                Arrangement.spacedBy(0.dp)
+            } else {
+                Arrangement.spacedBy(PhiTokens.Space21)
+            },
+            modifier = Modifier
+                .fillMaxSize()
+                .testTag("player_and_eq_screen")
+        ) {
+            if (!compactViewport) {
+                engine.errorMessage?.let { msg ->
+                    item {
+                        VeloraErrorBanner(
+                            message = msg,
+                            actionLabel = if (isPersian) "بستن" else "Dismiss",
+                            onAction = onClearError
+                        )
+                    }
+                }
+            }
 
-        if (FullscreenPolicy.isMusicControlVisible(tier, MusicControlGroup.TEN_BAND_EQ)) {
             item {
-                EqualizerAndStudioDspSection(
+                NowPlayingStageCard(
                     uiState = uiState,
+                    positionState = positionState,
+                    tier = tier,
                     isPersian = isPersian,
-                    onSetEqEnabled = onSetEqEnabled,
-                    onSetEqBandGain = onSetEqBandGain,
-                    onApplyPreset = onApplyPreset,
-                    onSaveCustomPreset = onSaveCustomPreset,
-                    onDeleteCustomPreset = onDeleteCustomPreset,
-                    onSetPreampDb = onSetPreampDb,
-                    onSetBassBoost = onSetBassBoost,
-                    onSetStereoWidth = onSetStereoWidth,
-                    onSetCrossfadeSec = onSetCrossfadeSec,
-                    onSetLoopPointA = onSetLoopPointA,
-                    onSetLoopPointB = onSetLoopPointB,
-                    onClearLoop = onClearLoop,
-                    onSetSleepTimerMinutes = onSetSleepTimerMinutes
+                    compactViewport = compactViewport,
+                    stageBlockHeightCap = stageBlockHeightCap,
+                    gestureHudNotice = gestureHudNotice,
+                    onHudNotice = { gestureHudNotice = it },
+                    onTogglePlayPause = onTogglePlayPause,
+                    onStop = onStop,
+                    onPrevious = onPrevious,
+                    onNext = onNext,
+                    onSeekTo = onSeekTo,
+                    onToggleShuffle = onToggleShuffle,
+                    onCycleRepeat = onCycleRepeat,
+                    onVolumeChange = onVolumeChange,
+                    onToggleMute = onToggleMute,
+                    onSetVisualizerMode = onSetVisualizerMode,
+                    onToggleFavorite = onToggleFavorite,
+                    onOpenExactSeek = { showExactSeekDialog = true },
+                    onOpenTagEditor = { showTagEditorDialog = true },
+                    onOpenQueueSheet = { showQueueSheet = true },
+                    onOpenLyricsSheet = { showLyricsSheet = true }
                 )
             }
-        } else {
-            item {
-                VeloraSectionCard(
-                    eyebrow = if (isPersian) "سطح کاربری فعلی: ${tier.labelFa}" else "ACTIVE TIER: ${tier.labelEn}",
-                    title = if (isPersian) "استودیو صوتی و اکولایزر ۱۰ باندی" else "10-Band EQ & Studio DSP Rack",
-                    subtitle = if (isPersian) {
-                        "برای دسترسی به اکولایزر ۱۰ باندی Biquad، تقویت ساب‌بیس و حلقه A-B، سطح کاربری حرفه‌ای (PRO) را فعال کنید."
-                    } else {
-                        "Switch to Studio Pro tier to unlock the 10-band Biquad equalizer, sub-bass boost, and A-B loop."
-                    }
-                ) {
-                    VeloraPrimaryButton(
-                        text = if (isPersian) "ارتقا به حالت حرفه‌ای (PRO)" else "Switch to Studio Pro",
-                        icon = Icons.Default.Tune,
-                        onClick = { onSetExperienceTier(ExperienceTier.PRO) },
-                        tag = "open_studio_pro_button"
+
+            // In compact viewports, keep the queue immediately after the
+            // transport controls so the first row participates in R-S3's floor.
+            if (compactViewport && FullscreenPolicy.isMusicControlVisible(tier, MusicControlGroup.QUEUE_AND_MODES)) {
+                item {
+                    QueueSectionCard(
+                        uiState = uiState,
+                        isPersian = isPersian,
+                        onSelectQueueTrack = onSelectQueueTrack,
+                        onRemoveFromQueue = onRemoveFromQueue,
+                        compactViewport = true
                     )
                 }
             }
-        }
-
-        if (FullscreenPolicy.isMusicControlVisible(tier, MusicControlGroup.LYRICS_VIEWER)) {
-            item {
-                SynchronizedLyricsAndBookmarksSection(
-                    lyrics = uiState.activeLyrics,
-                    positionMs = positionState.positionMs,
-                    lyricsOffsetMs = uiState.lyricsOffsetMs,
-                    bookmarks = uiState.timeMachineBookmarks,
-                    tier = tier,
-                    isPersian = isPersian,
-                    onAdjustOffset = onAdjustLyricsOffset,
-                    onSeekTo = onSeekTo,
-                    onAddBookmark = onAddBookmark,
-                    onStampLyricLine = onStampLyricLine,
-                    onAddNewLyricLineAtPos = onAddNewLyricLineAtPos,
-                    onExportLrc = onExportLrc
-                )
+            if (compactViewport) {
+                engine.errorMessage?.let { msg ->
+                    item {
+                        VeloraErrorBanner(
+                            message = msg,
+                            actionLabel = if (isPersian) "بستن" else "Dismiss",
+                            onAction = onClearError
+                        )
+                    }
+                }
             }
-        }
 
-        if (FullscreenPolicy.isMusicControlVisible(tier, MusicControlGroup.QUEUE_AND_MODES)) {
-            item {
-                QueueSectionCard(
-                    uiState = uiState,
-                    isPersian = isPersian,
-                    onSelectQueueTrack = onSelectQueueTrack,
-                    onRemoveFromQueue = onRemoveFromQueue
-                )
+            if (FullscreenPolicy.isMusicControlVisible(tier, MusicControlGroup.TEN_BAND_EQ)) {
+                item {
+                    EqualizerAndStudioDspSection(
+                        uiState = uiState,
+                        isPersian = isPersian,
+                        onSetEqEnabled = onSetEqEnabled,
+                        onSetEqBandGain = onSetEqBandGain,
+                        onApplyPreset = onApplyPreset,
+                        onSaveCustomPreset = onSaveCustomPreset,
+                        onDeleteCustomPreset = onDeleteCustomPreset,
+                        onSetPreampDb = onSetPreampDb,
+                        onSetBassBoost = onSetBassBoost,
+                        onSetStereoWidth = onSetStereoWidth,
+                        onSetCrossfadeSec = onSetCrossfadeSec,
+                        onSetLoopPointA = onSetLoopPointA,
+                        onSetLoopPointB = onSetLoopPointB,
+                        onClearLoop = onClearLoop,
+                        onSetSleepTimerMinutes = onSetSleepTimerMinutes
+                    )
+                }
+            } else {
+                item {
+                    VeloraSectionCard(
+                        eyebrow = if (isPersian) "سطح کاربری فعلی: ${tier.labelFa}" else "ACTIVE TIER: ${tier.labelEn}",
+                        title = if (isPersian) "استودیو صوتی و اکولایزر ۱۰ باندی" else "10-Band EQ & Studio DSP Rack",
+                        subtitle = if (isPersian) {
+                            "برای دسترسی به اکولایزر ۱۰ باندی Biquad، تقویت ساب‌بیس و حلقه A-B، سطح کاربری حرفه‌ای (PRO) را فعال کنید."
+                        } else {
+                            "Switch to Studio Pro tier to unlock the 10-band Biquad equalizer, sub-bass boost, and A-B loop."
+                        }
+                    ) {
+                        VeloraPrimaryButton(
+                            text = if (isPersian) "ارتقا به حالت حرفه‌ای (PRO)" else "Switch to Studio Pro",
+                            icon = Icons.Default.Tune,
+                            onClick = { onSetExperienceTier(ExperienceTier.PRO) },
+                            tag = "open_studio_pro_button"
+                        )
+                    }
+                }
+            }
+
+            if (FullscreenPolicy.isMusicControlVisible(tier, MusicControlGroup.LYRICS_VIEWER)) {
+                item {
+                    SynchronizedLyricsAndBookmarksSection(
+                        lyrics = uiState.activeLyrics,
+                        positionMs = positionState.positionMs,
+                        lyricsOffsetMs = uiState.lyricsOffsetMs,
+                        bookmarks = uiState.timeMachineBookmarks,
+                        tier = tier,
+                        isPersian = isPersian,
+                        onAdjustOffset = onAdjustLyricsOffset,
+                        onSeekTo = onSeekTo,
+                        onAddBookmark = onAddBookmark,
+                        onStampLyricLine = onStampLyricLine,
+                        onAddNewLyricLineAtPos = onAddNewLyricLineAtPos,
+                        onExportLrc = onExportLrc
+                    )
+                }
+            }
+
+            if (!compactViewport && FullscreenPolicy.isMusicControlVisible(tier, MusicControlGroup.QUEUE_AND_MODES)) {
+                item {
+                    QueueSectionCard(
+                        uiState = uiState,
+                        isPersian = isPersian,
+                        onSelectQueueTrack = onSelectQueueTrack,
+                        onRemoveFromQueue = onRemoveFromQueue
+                    )
+                }
             }
         }
     }
@@ -343,6 +395,8 @@ private fun NowPlayingStageCard(
     positionState: PlaybackPositionState,
     tier: ExperienceTier,
     isPersian: Boolean,
+    compactViewport: Boolean,
+    stageBlockHeightCap: Dp?,
     gestureHudNotice: String?,
     onHudNotice: (String) -> Unit,
     onTogglePlayPause: () -> Unit,
@@ -366,12 +420,19 @@ private fun NowPlayingStageCard(
     val semantic = MaterialTheme.veloraColors
 
     VeloraSectionCard(
-        eyebrow = if (isPersian) "پخش‌کننده استودیویی ولورا" else "VELORA NOW PLAYING",
-        title = track?.title ?: if (isPersian) "هیچ رسانه‌ای انتخاب نشده" else "No Active Track",
-        subtitle = track?.let {
-            mixedScriptText("${it.artist} • ${it.album} • ${it.formatBadge} ${it.sampleRateHz / 1000.0}kHz")
-        } ?: if (isPersian) "یک آهنگ از کتابخانه انتخاب کنید" else "Select a track from your library",
-        headerAction = if (track != null && tier != ExperienceTier.SIMPLE) {
+        eyebrow = if (compactViewport) null else {
+            if (isPersian) "پخش‌کننده استودیویی ولورا" else "VELORA NOW PLAYING"
+        },
+        title = if (compactViewport) null else {
+            track?.title ?: if (isPersian) "هیچ رسانه‌ای انتخاب نشده" else "No Active Track"
+        },
+        subtitle = if (compactViewport) null else {
+            track?.let {
+                mixedScriptText("${it.artist} • ${it.album} • ${it.formatBadge} ${it.sampleRateHz / 1000.0}kHz")
+            } ?: if (isPersian) "یک آهنگ از کتابخانه انتخاب کنید" else "Select a track from your library"
+        },
+        contentPadding = if (compactViewport) PaddingValues(0.dp) else PaddingValues(PhiTokens.Space21),
+        headerAction = if (!compactViewport && track != null && tier != ExperienceTier.SIMPLE) {
             {
                 Row {
                     IconButton(
@@ -407,14 +468,45 @@ private fun NowPlayingStageCard(
         val normalizedSpectrum = remember(engine.spectrumBandsDb) {
             engine.spectrumBandsDb.map { ((it + 60f) / 60f).coerceIn(0.05f, 1f) }
         }
-        // Apple Music cover stage capped strictly <= PhiTokens.ARTWORK_STAGE_MAX_FRACTION (0.618f) of width
+        // Compact stages use the measured R-S3 height budget; larger stages retain the width cap.
         BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
-            val stageHeightCap = (maxWidth * PhiTokens.ARTWORK_STAGE_MAX_FRACTION).coerceAtLeast(PhiTokens.SpectrumHeight)
+            val compactStageCap = stageBlockHeightCap ?: 0.dp
+            val stageGap = if (compactViewport) minOf(PhiTokens.Space8, compactStageCap / 4f) else PhiTokens.Space13
+            val rowPadding = if (compactViewport) minOf(PhiTokens.Space8, compactStageCap / 4f) else PhiTokens.Space13
+            val compactContentBudget = if (compactViewport) {
+                (compactStageCap - rowPadding - rowPadding - stageGap).coerceAtLeast(0.dp)
+            } else {
+                0.dp
+            }
+            val compactArtworkSize = if (compactViewport) {
+                minOf(
+                    PhiTokens.Space55,
+                    (compactContentBudget - PhiTokens.CompactSpectrumHeight).coerceAtLeast(0.dp)
+                )
+            } else {
+                PhiTokens.Space55 + PhiTokens.Space21
+            }
+            val compactTextHeight = if (compactStageCap >= 120.dp) 40.dp else if (compactStageCap >= 48.dp) 24.dp else 0.dp
+            val spectrumHeight = if (compactViewport) {
+                minOf(
+                    PhiTokens.CompactSpectrumHeight,
+                    (compactContentBudget - maxOf(compactArtworkSize, compactTextHeight)).coerceAtLeast(0.dp)
+                )
+            } else {
+                PhiTokens.SpectrumHeight
+            }
+            val artworkSize = compactArtworkSize
+            val stageHeightLimit = if (compactViewport) {
+                compactStageCap
+            } else {
+                (maxWidth * PhiTokens.ARTWORK_STAGE_MAX_FRACTION).coerceAtLeast(spectrumHeight) + spectrumHeight
+            }
             Column(
-                verticalArrangement = Arrangement.spacedBy(PhiTokens.Space13),
+                verticalArrangement = Arrangement.spacedBy(stageGap),
                 modifier = Modifier
                     .fillMaxWidth()
-                    .heightIn(max = stageHeightCap + PhiTokens.SpectrumHeight)
+                    .heightIn(max = stageHeightLimit)
+                    .testTag("now_playing_stage_block")
             ) {
                 Surface(
                     color = semantic.surfaceElevated,
@@ -430,13 +522,13 @@ private fun NowPlayingStageCard(
                 ) {
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(PhiTokens.Space13),
-                        modifier = Modifier.padding(PhiTokens.Space13)
+                        horizontalArrangement = Arrangement.spacedBy(stageGap),
+                        modifier = Modifier.padding(rowPadding)
                     ) {
                         Box(
                             contentAlignment = Alignment.Center,
                             modifier = Modifier
-                                .size(PhiTokens.Space55 + PhiTokens.Space21)
+                                .size(artworkSize)
                                 .clip(RoundedCornerShape(PhiTokens.CornerRadius13))
                                 .background(
                                     Brush.linearGradient(
@@ -448,27 +540,51 @@ private fun NowPlayingStageCard(
                                 imageVector = Icons.Default.MusicNote,
                                 contentDescription = track?.album ?: "Album Artwork",
                                 tint = semantic.accent,
-                                modifier = Modifier.size(PhiTokens.IconSize34)
+                                modifier = Modifier.size(minOf(PhiTokens.IconSize34, artworkSize))
                             )
                         }
                         Column(modifier = Modifier.weight(1f)) {
-                            Text(
-                                text = mixedScriptText(track?.album ?: "VELORA Hi-Res Studio"),
-                                style = MaterialTheme.typography.titleMedium,
-                                color = semantic.textPrimary,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
-                            )
-                            Text(
-                                text = track?.let {
-                                    mixedScriptText(engine.audioSpecSummary(it, it.formatBadge))
-                                } ?: "Ready for studio playback",
-                                style = MaterialTheme.typography.labelMedium,
-                                color = semantic.accentGold,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
-                                modifier = Modifier.testTag("now_playing_audio_spec_badge")
-                            )
+                            if (compactViewport) {
+                                if (compactStageCap >= 48.dp) {
+                                    Text(
+                                        text = track?.title ?: if (isPersian) "رسانه‌ای انتخاب نشده" else "No Active Track",
+                                        style = MaterialTheme.typography.titleMedium,
+                                        color = semantic.textPrimary,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
+                                }
+                                if (compactStageCap >= 120.dp) {
+                                    Text(
+                                        text = track?.let {
+                                            mixedScriptText("${it.artist} • ${engine.audioSpecSummary(it, it.formatBadge)}")
+                                        } ?: if (isPersian) "آهنگی انتخاب کنید" else "Select a track",
+                                        style = MaterialTheme.typography.labelMedium,
+                                        color = semantic.accentGold,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis,
+                                        modifier = Modifier.testTag("now_playing_audio_spec_badge")
+                                    )
+                                }
+                            } else {
+                                Text(
+                                    text = mixedScriptText(track?.album ?: "VELORA Hi-Res Studio"),
+                                    style = MaterialTheme.typography.titleMedium,
+                                    color = semantic.textPrimary,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                                Text(
+                                    text = track?.let {
+                                        mixedScriptText(engine.audioSpecSummary(it, it.formatBadge))
+                                    } ?: "Ready for studio playback",
+                                    style = MaterialTheme.typography.labelMedium,
+                                    color = semantic.accentGold,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                    modifier = Modifier.testTag("now_playing_audio_spec_badge")
+                                )
+                            }
                         }
                     }
                 }
@@ -478,6 +594,7 @@ private fun NowPlayingStageCard(
                     eqBandGainsDb = engine.eqBandGainsDb,
                     isPlaying = positionState.isPlaying,
                     visualizerMode = engine.visualizerMode,
+                    spectrumHeight = spectrumHeight,
                     modifier = Modifier.veloraCinemaGestures(
                         controlsLocked = false,
                         positionMs = positionState.positionMs,
@@ -497,7 +614,7 @@ private fun NowPlayingStageCard(
         }
 
         VeloraAnimatedReveal(
-            visible = gestureHudNotice != null,
+            visible = gestureHudNotice != null && !compactViewport,
             label = "now_playing_hud_reveal"
         ) {
             Column {
@@ -511,7 +628,7 @@ private fun NowPlayingStageCard(
             }
         }
 
-        if (tier == ExperienceTier.PRO) {
+        if (tier == ExperienceTier.PRO && !compactViewport) {
             Spacer(modifier = Modifier.height(PhiTokens.Space8))
             LazyRow(horizontalArrangement = Arrangement.spacedBy(PhiTokens.Space8)) {
                 items(VisualizerMode.entries) { mode ->
@@ -526,7 +643,7 @@ private fun NowPlayingStageCard(
             }
         }
 
-        Spacer(modifier = Modifier.height(PhiTokens.Space13))
+        Spacer(modifier = Modifier.height(if (compactViewport) PhiTokens.Space8 else PhiTokens.Space13))
 
         VeloraSeekBar(
             positionMs = positionState.positionMs,
@@ -536,7 +653,7 @@ private fun NowPlayingStageCard(
             loopEndMs = uiState.studioDspState.loopEndMs
         )
 
-        Spacer(modifier = Modifier.height(PhiTokens.Space8))
+        Spacer(modifier = Modifier.height(if (compactViewport) PhiTokens.Space4 else PhiTokens.Space8))
 
         VeloraTransportControls(
             isPlaying = positionState.isPlaying,
@@ -550,7 +667,7 @@ private fun NowPlayingStageCard(
             onCycleRepeat = onCycleRepeat
         )
 
-        if (tier != ExperienceTier.SIMPLE) {
+        if (tier != ExperienceTier.SIMPLE && !compactViewport) {
             Spacer(modifier = Modifier.height(PhiTokens.Space13))
             Row(
                 horizontalArrangement = Arrangement.spacedBy(PhiTokens.Space8),
@@ -573,7 +690,7 @@ private fun NowPlayingStageCard(
             }
         }
 
-        Spacer(modifier = Modifier.height(PhiTokens.Space13))
+        Spacer(modifier = Modifier.height(if (compactViewport) PhiTokens.Space4 else PhiTokens.Space13))
 
         Row(
             verticalAlignment = Alignment.CenterVertically,
@@ -609,7 +726,7 @@ private fun NowPlayingStageCard(
                     .weight(1f)
                     .testTag("player_volume_slider")
             )
-            if (tier != ExperienceTier.SIMPLE) {
+            if (tier != ExperienceTier.SIMPLE && !compactViewport) {
                 IconButton(
                     onClick = onStop,
                     modifier = Modifier
