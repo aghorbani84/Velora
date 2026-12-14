@@ -393,13 +393,23 @@ class SimpleModeCompositionTest {
         )
         requiredVisibleNodes.forEach { tag ->
             val bounds = composeRule.onNodeWithTag(tag).fetchSemanticsNode().boundsInRoot
-            assertTrue("$tag height=${bounds.height}px (${bounds.height / composeRule.density.density}dp), expected >= $minTouchTargetPx px (48dp)", bounds.height >= minTouchTargetPx)
+            assertTrue(
+                "$tag height=${bounds.height}px " +
+                    "(${bounds.height / composeRule.density.density}dp), " +
+                    "expected >= $minTouchTargetPx px (48dp)",
+                bounds.height >= minTouchTargetPx
+            )
             assertTrue("$tag must start inside the player viewport", bounds.top >= screenBounds.top)
             assertTrue("$tag must end inside the player viewport", bounds.bottom <= screenBounds.bottom)
         }
         val firstQueueRow = composeRule.onNodeWithTag("queue_item_0")
             .fetchSemanticsNode().boundsInRoot
-        assertTrue("First queue row height=${firstQueueRow.height}px (${firstQueueRow.height / composeRule.density.density}dp), expected >= $minQueueRowPx px (56dp)", firstQueueRow.height >= minQueueRowPx)
+        assertTrue(
+            "First queue row height=${firstQueueRow.height}px " +
+                "(${firstQueueRow.height / composeRule.density.density}dp), " +
+                "expected >= $minQueueRowPx px (56dp)",
+            firstQueueRow.height >= minQueueRowPx
+        )
         assertTrue("First queue row must remain inside the player viewport", firstQueueRow.bottom <= screenBounds.bottom)
     }
 
