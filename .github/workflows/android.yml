@@ -166,6 +166,17 @@ jobs:
           VERSION="${VERSION#v}"
           ./gradlew detekt lintDebug :app:testDebugUnitTest assembleDebug -Pvelora.versionName="${VERSION:-2.6.1}" --parallel
 
+      # Keep JUnit XML when tests fail: the Gradle console summary only
+      # reports the failing source line, while XML retains assertion messages.
+      - name: Upload Unit Test Reports (always)
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: velora-unit-test-results-${{ github.run_id }}
+          path: app/build/test-results/testDebugUnitTest/*.xml
+          if-no-files-found: warn
+          retention-days: 7
+
       - name: Assemble Release APK (real keystore only)
         if: steps.keystore.outputs.release_ready == 'true'
         env:
