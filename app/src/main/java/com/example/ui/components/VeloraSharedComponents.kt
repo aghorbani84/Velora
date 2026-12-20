@@ -576,6 +576,7 @@ fun VeloraSeekBar(
             ),
             modifier = Modifier
                 .fillMaxWidth()
+                .height(PhiTokens.MinTouchTarget)
                 .testTag(sliderTestTag)
         )
         if (hasLoopMarkers) {
