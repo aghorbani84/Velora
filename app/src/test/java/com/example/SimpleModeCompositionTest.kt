@@ -392,15 +392,18 @@ class SimpleModeCompositionTest {
             "transport_next_button"
         )
         requiredVisibleNodes.forEach { tag ->
-            val bounds = composeRule.onNodeWithTag(tag).fetchSemanticsNode().boundsInRoot
+            val node = composeRule.onNodeWithTag(tag).fetchSemanticsNode()
+            val visualBounds = node.boundsInRoot
+            val touchBounds = node.touchBoundsInRoot
             assertTrue(
-                "$tag height=${bounds.height}px " +
-                    "(${bounds.height / composeRule.density.density}dp), " +
+                "$tag touch height=${touchBounds.height}px " +
+                    "(${touchBounds.height / composeRule.density.density}dp), " +
                     "expected >= $minTouchTargetPx px (48dp)",
-                bounds.height >= minTouchTargetPx
+                touchBounds.height >= minTouchTargetPx
             )
-            assertTrue("$tag must start inside the player viewport", bounds.top >= screenBounds.top)
-            assertTrue("$tag must end inside the player viewport", bounds.bottom <= screenBounds.bottom)
+            assertTrue("$tag visual bounds must start inside the player viewport", visualBounds.top >= screenBounds.top)
+            assertTrue("$tag visual bounds must end inside the player viewport", visualBounds.bottom <= screenBounds.bottom)
+            assertTrue("$tag touch bounds must remain inside the player viewport", touchBounds.top >= screenBounds.top && touchBounds.bottom <= screenBounds.bottom)
         }
         val firstQueueRow = composeRule.onNodeWithTag("queue_item_0")
             .fetchSemanticsNode().boundsInRoot
