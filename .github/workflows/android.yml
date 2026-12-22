@@ -164,7 +164,28 @@ jobs:
         run: |
           VERSION=$(tr -d '[:space:]' < VERSION)
           VERSION="${VERSION#v}"
-          ./gradlew detekt lintDebug :app:testDebugUnitTest assembleDebug -Pvelora.versionName="${VERSION:-2.6.1}" --parallel
+          set -o pipefail
+          ./gradlew detekt lintDebug :app:testDebugUnitTest assembleDebug -Pvelora.versionName="${VERSION:-2.6.1}" --parallel 2>&1 | tee build-verify.log
+
+      - name: Publish failure diagnostics to job summary
+        if: failure()
+        run: |
+          {
+            echo "## build-verify.log tail"
+            printf '```\n'
+            tail -n 150 build-verify.log 2>/dev/null || echo "(no build-verify.log)"
+            printf '```\n'
+            echo "## Failing test extracts"
+            printf '```\n'
+            if [ -d app/build/test-results/testDebugUnitTest ]; then
+              grep -H -o '<failure message="[^"]*"' app/build/test-results/testDebugUnitTest/*.xml 2>/dev/null | cut -c1-600 || true
+              grep -H -o '<error message="[^"]*"' app/build/test-results/testDebugUnitTest/*.xml 2>/dev/null | cut -c1-600 || true
+              grep -L 'failures="0"' app/build/test-results/testDebugUnitTest/*.xml 2>/dev/null || true
+            else
+              echo "(no app/build/test-results/testDebugUnitTest directory)"
+            fi
+            printf '```\n'
+          } >> "$GITHUB_STEP_SUMMARY"
 
       # Keep JUnit XML when tests fail: the Gradle console summary only
       # reports the failing source line, while XML retains assertion messages.
