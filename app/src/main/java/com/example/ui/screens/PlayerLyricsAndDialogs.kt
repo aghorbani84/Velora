@@ -8,9 +8,12 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.BookmarkAdd
@@ -33,6 +36,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
 import com.example.domain.model.ExperienceTier
 import com.example.domain.model.FullscreenPolicy
 import com.example.domain.model.MusicControlGroup
@@ -177,53 +181,121 @@ internal fun QueueSectionCard(
     uiState: FazoraUiState,
     isPersian: Boolean,
     onSelectQueueTrack: (Track) -> Unit,
-    onRemoveFromQueue: (String) -> Unit
+    onRemoveFromQueue: (String) -> Unit,
+    compactViewport: Boolean = false
 ) {
     val queueItems = uiState.queue.tracks
-    VeloraSectionCard(
-        eyebrow = if (isPersian) "صف پخش" else "UP NEXT QUEUE",
-        title = if (isPersian) "صف پخش (${queueItems.size})" else "Playback Queue (${queueItems.size})",
-        modifier = Modifier.testTag("queue_list_section")
+    if (compactViewport) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .testTag("queue_list_section")
+        ) {
+            Text(
+                text = if (isPersian) "صف پخش (${queueItems.size})" else "Playback Queue (${queueItems.size})",
+                style = MaterialTheme.typography.labelLarge,
+                maxLines = 1,
+                modifier = Modifier.heightIn(min = 24.dp)
+            )
+            QueueRows(
+                queueItems = queueItems,
+                currentIndex = uiState.queue.currentIndex,
+                isPersian = isPersian,
+                compactViewport = compactViewport,
+                onSelectQueueTrack = onSelectQueueTrack,
+                onRemoveFromQueue = onRemoveFromQueue
+            )
+        }
+    } else {
+        VeloraSectionCard(
+            eyebrow = if (isPersian) "صف پخش" else "UP NEXT QUEUE",
+            title = if (isPersian) "صف پخش (${queueItems.size})" else "Playback Queue (${queueItems.size})",
+            modifier = Modifier.testTag("queue_list_section")
+        ) {
+            QueueRows(
+                queueItems = queueItems,
+                currentIndex = uiState.queue.currentIndex,
+                isPersian = isPersian,
+                compactViewport = compactViewport,
+                onSelectQueueTrack = onSelectQueueTrack,
+                onRemoveFromQueue = onRemoveFromQueue
+            )
+        }
+    }
+}
+
+@Composable
+private fun QueueRows(
+    queueItems: List<Track>,
+    currentIndex: Int,
+    isPersian: Boolean,
+    compactViewport: Boolean,
+    onSelectQueueTrack: (Track) -> Unit,
+    onRemoveFromQueue: (String) -> Unit
+) {
+    LazyColumn(
+        modifier = Modifier
+            .fillMaxWidth()
+            .heightIn(min = 56.dp, max = if (compactViewport) 56.dp else 224.dp)
+            .testTag("queue_list_scroll_container"),
+        verticalArrangement = Arrangement.spacedBy(PhiTokens.Space4)
     ) {
-        queueItems.forEachIndexed { index, item ->
-            val isCurrent = index == uiState.queue.currentIndex
-            Surface(
-                color = if (isCurrent) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceVariant,
-                shape = RoundedCornerShape(PhiTokens.CornerRadius13),
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(vertical = PhiTokens.Space4)
-                    .clickable { onSelectQueueTrack(item) }
-                    .testTag("queue_item_$index")
-            ) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    modifier = Modifier.padding(horizontal = PhiTokens.Space13, vertical = PhiTokens.Space8)
+        if (queueItems.isEmpty()) {
+            item(key = "queue-empty") {
+                Text(
+                    text = if (isPersian) "صف پخش خالی است" else "Queue is empty",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier
+                        .heightIn(min = 56.dp)
+                        .padding(vertical = PhiTokens.Space13)
+                        .testTag("queue_empty_state")
+                )
+            }
+        } else {
+            itemsIndexed(queueItems, key = { _, item -> item.id }) { index, item ->
+                val isCurrent = index == currentIndex
+                Surface(
+                    color = if (isCurrent) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceVariant,
+                    shape = RoundedCornerShape(PhiTokens.CornerRadius13),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clickable { onSelectQueueTrack(item) }
+                        .testTag("queue_item_$index")
                 ) {
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text(
-                            text = mixedScriptText(item.title),
-                            style = MaterialTheme.typography.titleMedium,
-                            color = if (isCurrent) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface
-                        )
-                        Text(
-                            text = mixedScriptText("${item.artist} • ${item.formattedDuration}"),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                    }
-                    IconButton(
-                        onClick = { onRemoveFromQueue(item.id) },
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween,
                         modifier = Modifier
-                            .minimumInteractiveComponentSize()
-                            .testTag("remove_queue_item_$index")
+                            .heightIn(min = 56.dp)
+                            .padding(horizontal = PhiTokens.Space13, vertical = PhiTokens.Space4)
                     ) {
-                        Icon(
-                            imageVector = Icons.Default.DeleteOutline,
-                            contentDescription = "Remove from Queue",
-                            tint = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = mixedScriptText(item.title),
+                                style = MaterialTheme.typography.titleMedium,
+                                color = if (isCurrent) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
+                                maxLines = 1
+                            )
+                            Text(
+                                text = mixedScriptText("${item.artist} • ${item.formattedDuration}"),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                maxLines = 1
+                            )
+                        }
+                        IconButton(
+                            onClick = { onRemoveFromQueue(item.id) },
+                            modifier = Modifier
+                                .minimumInteractiveComponentSize()
+                                .testTag("remove_queue_item_$index")
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.DeleteOutline,
+                                contentDescription = "Remove from Queue",
+                                tint = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
                     }
                 }
             }
