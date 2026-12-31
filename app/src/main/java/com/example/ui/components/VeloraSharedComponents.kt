@@ -42,8 +42,10 @@ import androidx.compose.material.icons.filled.SkipNext
 import androidx.compose.material.icons.filled.SkipPrevious
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
@@ -542,6 +544,7 @@ fun VeloraErrorBanner(
     }
 }
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun VeloraSeekBar(
     positionMs: Long,
@@ -560,6 +563,13 @@ fun VeloraSeekBar(
     val loopAccent = MaterialTheme.colorScheme.primary
     val loopTrackBg = MaterialTheme.colorScheme.surfaceVariant
 
+    val sliderColors = SliderDefaults.colors(
+        thumbColor = MaterialTheme.colorScheme.primary,
+        activeTrackColor = MaterialTheme.colorScheme.primary,
+        inactiveTrackColor = MaterialTheme.colorScheme.surfaceVariant
+    )
+    val interactionSource = remember { MutableInteractionSource() }
+
     Column(modifier = modifier.fillMaxWidth()) {
         Slider(
             value = fraction,
@@ -569,14 +579,29 @@ fun VeloraSeekBar(
                 dragFraction = null
                 onSeekTo(PlaybackQueue.clampSeekPosition(target, safeDuration))
             },
-            colors = SliderDefaults.colors(
-                thumbColor = MaterialTheme.colorScheme.primary,
-                activeTrackColor = MaterialTheme.colorScheme.primary,
-                inactiveTrackColor = MaterialTheme.colorScheme.surfaceVariant
-            ),
+            colors = sliderColors,
+            interactionSource = interactionSource,
             modifier = Modifier
                 .fillMaxWidth()
-                .testTag(sliderTestTag)
+                .testTag(sliderTestTag),
+            // Material3 draws a 44dp thumb, and its merging semantics node
+            // (the inner IncreaseHorizontalSemanticsBounds padding) reports the
+            // slider's bounds from inside minimumInteractiveComponentSize, so the
+            // slider measured 44dp even though its slot was 48dp. Keep the thumb
+            // drawn at 44dp but let the slider content occupy the full R-S3
+            // 48dp touch height, so the reported bounds match the real target.
+            thumb = {
+                Box(
+                    modifier = Modifier.height(PhiTokens.MinTouchTarget),
+                    contentAlignment = Alignment.Center
+                ) {
+                    SliderDefaults.Thumb(
+                        interactionSource = interactionSource,
+                        colors = sliderColors,
+                        enabled = true
+                    )
+                }
+            }
         )
         if (hasLoopMarkers) {
             val startFrac = loopStartMs?.let { (it.toFloat() / safeDuration.toFloat()).coerceIn(0f, 1f) }
